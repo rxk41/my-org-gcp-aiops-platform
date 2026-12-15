@@ -1,0 +1,25 @@
+
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: aiops-project
+  namespace: argocd
+spec:
+  description: AIOps platform application project
+
+  sourceRepos:
+    - '*'
+
+  destinations:
+    - namespace: default
+      server: https://kubernetes.default.svc
+    - namespace: aiops
+      server: https://kubernetes.default.svc
+
+  clusterResourceWhitelist:
+    - group: '*'
+      kind: '*'
+
+  namespaceResourceWhitelist:
+    - group: '*'
+      kind: '*'

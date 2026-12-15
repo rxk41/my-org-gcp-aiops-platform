@@ -3,9 +3,10 @@ locals {
 }
 
 resource "google_cloud_run_v2_service" "log_agent" {
-  name     = "aiops-log-agent"
-  location = var.region
-  ingress  = "INGRESS_TRAFFIC_INTERNAL_ONLY"
+  name                = "aiops-log-agent"
+  location            = var.region
+  ingress             = "INGRESS_TRAFFIC_INTERNAL_ONLY"
+  deletion_protection = false
 
   template {
     service_account = google_service_account.agent_sa.email
@@ -31,9 +32,10 @@ resource "google_cloud_run_v2_service" "log_agent" {
 }
 
 resource "google_cloud_run_v2_service" "monitor_agent" {
-  name     = "aiops-monitor-agent"
-  location = var.region
-  ingress  = "INGRESS_TRAFFIC_INTERNAL_ONLY"
+  name                = "aiops-monitor-agent"
+  location            = var.region
+  ingress             = "INGRESS_TRAFFIC_INTERNAL_ONLY"
+  deletion_protection = false
 
   template {
     service_account = google_service_account.agent_sa.email
@@ -55,9 +57,10 @@ resource "google_cloud_run_v2_service" "monitor_agent" {
 }
 
 resource "google_cloud_run_v2_service" "orchestrator" {
-  name     = "aiops-orchestrator"
-  location = var.region
-  ingress  = var.enable_api_gateway ? "INGRESS_TRAFFIC_INTERNAL_LOAD_BALANCER" : "INGRESS_TRAFFIC_ALL"
+  name                = "aiops-orchestrator"
+  location            = var.region
+  ingress             = var.enable_api_gateway ? "INGRESS_TRAFFIC_INTERNAL_LOAD_BALANCER" : "INGRESS_TRAFFIC_ALL"
+  deletion_protection = false
 
   template {
     service_account = google_service_account.agent_sa.email

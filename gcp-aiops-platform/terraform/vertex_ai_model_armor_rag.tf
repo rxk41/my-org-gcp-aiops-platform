@@ -14,6 +14,10 @@ resource "google_model_armor_template" "aiops_guardrail" {
   location    = var.region
   template_id = "aiops-security-template"
 
+  template_metadata {
+    enforcement_type = "INSPECT_AND_BLOCK"
+  }
+
   filter_config {
     pi_and_jailbreak_filter_settings {
       filter_enforcement = "ENABLED"

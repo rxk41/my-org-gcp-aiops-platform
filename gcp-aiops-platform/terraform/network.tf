@@ -29,14 +29,14 @@ resource "google_compute_network" "vpc" {
 resource "google_compute_subnetwork" "gke_subnet" {
   count                    = var.enable_gke ? 1 : 0
   name                     = "aiops-gke-subnet"
-  ip_cidr_range            = "10.10.0.0/20"
+  ip_cidr_range            = "10.10.0.0/24"
   region                   = var.region
   network                  = google_compute_network.vpc.id
   private_ip_google_access = true
 
   secondary_ip_range {
     range_name    = "pods"
-    ip_cidr_range = "10.20.0.0/16"
+    ip_cidr_range = "10.20.0.0/20"
   }
   secondary_ip_range {
     range_name    = "services"
