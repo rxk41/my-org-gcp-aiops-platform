@@ -1,0 +1,351 @@
+﻿{
+  "addonsConfig": {
+    "dnsCacheConfig": {
+      "enabled": true
+    },
+    "gcePersistentDiskCsiDriverConfig": {
+      "enabled": true
+    },
+    "gcpFilestoreCsiDriverConfig": {
+      "enabled": true
+    },
+    "kubernetesDashboard": {
+      "disabled": true
+    },
+    "networkPolicyConfig": {
+      "disabled": true
+    },
+    "nodeReadinessConfig": {},
+    "slurmOperatorConfig": {}
+  },
+  "anonymousAuthenticationConfig": {
+    "mode": "LIMITED"
+  },
+  "autopilot": {},
+  "autoscaling": {
+    "autoprovisioningNodePoolDefaults": {
+      "imageType": "COS_CONTAINERD",
+      "management": {
+        "autoRepair": true,
+        "autoUpgrade": true
+      },
+      "oauthScopes": [
+        "https://www.googleapis.com/auth/devstorage.read_only",
+        "https://www.googleapis.com/auth/logging.write",
+        "https://www.googleapis.com/auth/monitoring",
+        "https://www.googleapis.com/auth/service.management.readonly",
+        "https://www.googleapis.com/auth/servicecontrol",
+        "https://www.googleapis.com/auth/trace.append"
+      ],
+      "serviceAccount": "default"
+    },
+    "autoscalingProfile": "BALANCED"
+  },
+  "binaryAuthorization": {},
+  "clusterIpv4Cidr": "10.20.0.0/20",
+  "controlPlaneEgress": {
+    "mode": "VIA_CONTROL_PLANE"
+  },
+  "controlPlaneEndpointsConfig": {
+    "dnsEndpointConfig": {
+      "allowExternalTraffic": false,
+      "enableK8sCertsViaDns": false,
+      "enableK8sTokensViaDns": false,
+      "endpoint": "gke-f063a50a3b5d49c382b9317c8cf855f332e2-7357563199.us-central1.gke.goog"
+    },
+    "ipEndpointsConfig": {
+      "authorizedNetworksConfig": {
+        "privateEndpointEnforcementEnabled": true
+      },
+      "enablePublicEndpoint": true,
+      "enabled": true,
+      "privateEndpoint": "172.16.0.2",
+      "privateEndpointSubnetwork": "projects/k8s-learning-510807/regions/us-central1/subnetworks/gke-aiops-workload-cluster-a2eb57ed-pe-subnet",
+      "publicEndpoint": "34.69.154.214"
+    }
+  },
+  "createTime": "2026-12-15T15:43:28+00:00",
+  "currentMasterVersion": "1.36.6-gke.1146000",
+  "currentNodeCount": 1,
+  "currentNodeVersion": "1.36.6-gke.1146000",
+  "databaseEncryption": {
+    "currentState": "CURRENT_STATE_DECRYPTED",
+    "state": "DECRYPTED"
+  },
+  "defaultMaxPodsConstraint": {
+    "maxPodsPerNode": "110"
+  },
+  "endpoint": "34.69.154.214",
+  "enterpriseConfig": {
+    "clusterTier": "STANDARD"
+  },
+  "etag": "bbc1610a-c644-42ce-aab9-c1fae89a0ae3",
+  "id": "f063a50a3b5d49c382b9317c8cf855f332e264a3ba4a4e4dbd5a725070b22e95",
+  "initialClusterVersion": "1.36.6-gke.1146000",
+  "initialNodeCount": 1,
+  "instanceGroupUrls": [
+    "https://www.googleapis.com/compute/v1/projects/k8s-learning-510807/zones/us-central1-b/instanceGroupManagers/gke-aiops-workload-clus-workload-pool-7fe6b8a6-grp"
+  ],
+  "ipAllocationPolicy": {
+    "clusterIpv4Cidr": "10.20.0.0/20",
+    "clusterIpv4CidrBlock": "10.20.0.0/20",
+    "clusterSecondaryRangeName": "pods",
+    "defaultPodIpv4RangeUtilization": 0.0625,
+    "networkTierConfig": {
+      "networkTier": "NETWORK_TIER_DEFAULT"
+    },
+    "podCidrOverprovisionConfig": {},
+    "servicesIpv4Cidr": "10.30.0.0/20",
+    "servicesIpv4CidrBlock": "10.30.0.0/20",
+    "servicesSecondaryRangeName": "services",
+    "stackType": "IPV4",
+    "useIpAliases": true
+  },
+  "labelFingerprint": "78cdf2f6",
+  "legacyAbac": {},
+  "location": "us-central1",
+  "locations": [
+    "us-central1-b"
+  ],
+  "loggingConfig": {
+    "componentConfig": {
+      "enableComponents": [
+        "SYSTEM_COMPONENTS",
+        "WORKLOADS"
+      ]
+    }
+  },
+  "loggingService": "logging.googleapis.com/kubernetes",
+  "maintenancePolicy": {
+    "resourceVersion": "e3b0c442"
+  },
+  "masterAuth": {
+    "clientCertificateConfig": {},
+    "clusterCaCertificate": "LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0tCk1JSUVMVENDQXBXZ0F3SUJBZ0lSQU0zTjJuVDA5ZnVDbURXZFlINlFLQlF3RFFZSktvWklodmNOQVFFTEJRQXcKTHpFdE1Dc0dBMVVFQXhNa01HSXpZemxpWW1VdFpXTm1aaTAwTkRNM0xUbGxaV0V0T0dZMU1EazVPRGN4T1ROagpNQ0FYRFRJMk1USXhOVEUwTkRNeU9Wb1lEekl3TlRZeE1qQTNNVFUwTXpJNVdqQXZNUzB3S3dZRFZRUURFeVF3CllqTmpPV0ppWlMxbFkyWm1MVFEwTXpjdE9XVmxZUzA0WmpVd09UazROekU1TTJNd2dnR2lNQTBHQ1NxR1NJYjMKRFFFQkFRVUFBNElCandBd2dnR0tBb0lCZ1FEeFpFSGZpTXBIQk9GYnZubVRWMDFTZ053bnFzVnY5QS9VdmFHZwpEVloxalBZclZoSjdLYjZhTGlnYmljdGNlbitTWmNieDZsTGs0eUg0R01ReFlZV0xMQ3l1TS9xbytRT1NmalF5CjRRd3d5cHd2TXJ1dS92eS9WWVdnVzlSWlNmV3lIeDQ0SHplOWUxVWt1TjVPZ1JNN1FiZXp4emxuV2pjYnZEeUUKOHBoTFhYaGRxY3NzanNSWVFlK0ZncWIwTU55QWZqNWtYLzJ1WVg5SExMejRBYUZBSDYwWGlhaDJOUERIeUxVSApVSlRNY05qcHRJUW9XVmhuZFZpQ2ZacnhKMldMQXdRRFRmZ2R1WHU0VXcwbjRacHROUTJiZE02Mi9CZ0ZiTUlwCjArZzlzSUV6aEM2Sm54TFJRQmFtbjBVdXY4L0VWUHQ5OGlnMkQranBqejM5SVplck9oM1NneWNDS2JqSEtuZi8KVmJXUzRlUWpXNVFFVXhVM1R3RnBDVHc1LzliTExhUHR3dGNKeWtsTVY2Z2ZSbldvZkIvcGhLOUR4aHJnV2xDSQpIY3R5bXAzM0FZdlJpR0dnQ2w5YkxTWkxSVWtwWEFJMXNJdGVPWHZaa3hTb1k4cHYxK252dm9MK29kV3JsZEZHClQ4VXBaa2hMdTk1STZlTjJJNDVmTEcxaFNJTUNBd0VBQWFOQ01FQXdEZ1lEVlIwUEFRSC9CQVFEQWdJRU1BOEcKQTFVZEV3RUIvd1FGTUFNQkFmOHdIUVlEVlIwT0JCWUVGRVJjN0JFSXRxQmpZSG5yTkpaOUVDWTRNa0wzTUEwRwpDU3FHU0liM0RRRUJDd1VBQTRJQmdRQks4QWpnSUo1ZWMwVldOemZpbUpYdlNSOXZaaGJOMGQzemE5MnlYWXh0CjZSenZ1dTEyUE5nNFAwcEdrMGhLeWZ2TnBoeCtLcmFXMjNrVHRsSS9ubzg2Q2NVVWZOeUVReXBBVDVMbFBQZGQKbWJ5QVpjVGZwOHFFaTlTTWNVak10QW1EaUJxTWVwRDlNMTg5UnRTRkwyMXFDc0prVndMa1dGbW9MU05RdkdYVgpGRno0UU03cGNnbXN0VHM5UzZDYXN4RXBPWk01K0VCQlFsZzRhclJWaVFrdFFieHFjanNYeUJVUnd1clVmT2RsCjgxcElHcHJJR3o2MDF4QmxhaUdsNVN2Y2Q0dEQzUEtZKzBhU1ZkWHZ3M1N4TURtU2xGNnFEWnRaY1ZKYUMwNk8KeU1KQW50MTZuSFY4YWFVc2gvM1pZbnZYSm5taTRaTlRnTmhNWlpLcmlrOFVBM3Vld1Nhc1pIcDRYbnBFSkZKYgpnOGw0ZVFhMFBEZ1VSSmhyUGhLeUVYVmNJc09XL3MwcHlmK09YYmgxS1BobDZwU2xyNGI4eTNvNUpRRUs4cHdoCkkrMytNbzlzeU51NEh4cFdBbVZFMGowb1gwU09QSFM5Tk5QWmZJMkd4OHNaYllTbWM3N0pqY2h2Nnh0ZmM5V3IKMU0wUUNKcFVaaGFSbzd2WGszQmZ3VjQ9Ci0tLS0tRU5EIENFUlRJRklDQVRFLS0tLS0K"
+  },
+  "masterAuthorizedNetworksConfig": {
+    "privateEndpointEnforcementEnabled": true
+  },
+  "monitoringConfig": {
+    "advancedDatapathObservabilityConfig": {},
+    "componentConfig": {
+      "enableComponents": [
+        "SYSTEM_COMPONENTS",
+        "STORAGE",
+        "HPA",
+        "POD",
+        "DAEMONSET",
+        "DEPLOYMENT",
+        "STATEFULSET",
+        "CADVISOR",
+        "KUBELET",
+        "DCGM",
+        "JOBSET"
+      ]
+    },
+    "managedPrometheusConfig": {
+      "enabled": true
+    }
+  },
+  "monitoringService": "monitoring.googleapis.com/kubernetes",
+  "name": "aiops-workload-cluster",
+  "network": "aiops-vpc",
+  "networkConfig": {
+    "defaultEnablePrivateNodes": true,
+    "defaultSnatStatus": {},
+    "network": "projects/k8s-learning-510807/global/networks/aiops-vpc",
+    "serviceExternalIpsConfig": {},
+    "subnetwork": "projects/k8s-learning-510807/regions/us-central1/subnetworks/aiops-gke-subnet"
+  },
+  "nodeConfig": {
+    "bootDisk": {
+      "diskType": "pd-standard",
+      "sizeGb": "25"
+    },
+    "diskSizeGb": 25,
+    "diskType": "pd-standard",
+    "effectiveCgroupMode": "EFFECTIVE_CGROUP_MODE_V2",
+    "imageType": "COS_CONTAINERD",
+    "kubeletConfig": {
+      "insecureKubeletReadonlyPortEnabled": false,
+      "maxParallelImagePulls": 2,
+      "reservedResourcesConfig": {
+        "effectiveCpuReservedMillicore": "80",
+        "effectiveMemoryReservedMib": "2150"
+      }
+    },
+    "labels": {
+      "environment": "aiops",
+      "node-pool": "workload-pool"
+    },
+    "loggingConfig": {},
+    "machineType": "e2-standard-4",
+    "metadata": {
+      "disable-legacy-endpoints": "true"
+    },
+    "nodeImageConfig": {
+      "image": "gke-1366-gke1146000-cos-129-19506-625-25-c-pre",
+      "imageProject": "gke-node-images"
+    },
+    "oauthScopes": [
+      "https://www.googleapis.com/auth/cloud-platform"
+    ],
+    "resourceLabels": {
+      "goog-gke-node-pool-provisioning-model": "on-demand"
+    },
+    "serviceAccount": "default",
+    "shieldedInstanceConfig": {
+      "enableIntegrityMonitoring": true
+    },
+    "windowsNodeConfig": {},
+    "workloadMetadataConfig": {
+      "mode": "GKE_METADATA"
+    }
+  },
+  "nodeCreationConfig": {
+    "nodeCreationMode": "VIA_KUBELET"
+  },
+  "nodePoolAutoConfig": {
+    "nodeKubeletConfig": {
+      "insecureKubeletReadonlyPortEnabled": false
+    }
+  },
+  "nodePoolDefaults": {
+    "nodeConfigDefaults": {
+      "loggingConfig": {
+        "variantConfig": {
+          "variant": "DEFAULT"
+        }
+      },
+      "nodeKubeletConfig": {
+        "insecureKubeletReadonlyPortEnabled": false
+      }
+    }
+  },
+  "nodePools": [
+    {
+      "config": {
+        "bootDisk": {
+          "diskType": "pd-standard",
+          "sizeGb": "25"
+        },
+        "diskSizeGb": 25,
+        "diskType": "pd-standard",
+        "effectiveCgroupMode": "EFFECTIVE_CGROUP_MODE_V2",
+        "imageType": "COS_CONTAINERD",
+        "kubeletConfig": {
+          "insecureKubeletReadonlyPortEnabled": false,
+          "maxParallelImagePulls": 2,
+          "reservedResourcesConfig": {
+            "effectiveCpuReservedMillicore": "80",
+            "effectiveMemoryReservedMib": "2150"
+          }
+        },
+        "labels": {
+          "environment": "aiops",
+          "node-pool": "workload-pool"
+        },
+        "loggingConfig": {},
+        "machineType": "e2-standard-4",
+        "metadata": {
+          "disable-legacy-endpoints": "true"
+        },
+        "nodeImageConfig": {
+          "image": "gke-1366-gke1146000-cos-129-19506-625-25-c-pre",
+          "imageProject": "gke-node-images"
+        },
+        "oauthScopes": [
+          "https://www.googleapis.com/auth/cloud-platform"
+        ],
+        "resourceLabels": {
+          "goog-gke-node-pool-provisioning-model": "on-demand"
+        },
+        "serviceAccount": "default",
+        "shieldedInstanceConfig": {
+          "enableIntegrityMonitoring": true
+        },
+        "windowsNodeConfig": {},
+        "workloadMetadataConfig": {
+          "mode": "GKE_METADATA"
+        }
+      },
+      "etag": "03cc42af-6ced-45f1-a6ed-3723379913a6",
+      "initialNodeCount": 1,
+      "instanceGroupUrls": [
+        "https://www.googleapis.com/compute/v1/projects/k8s-learning-510807/zones/us-central1-b/instanceGroupManagers/gke-aiops-workload-clus-workload-pool-7fe6b8a6-grp"
+      ],
+      "kubeletCertInfo": {
+        "tpmBootstrapCertExpireTime": "2031-12-14T18:57:14Z"
+      },
+      "locations": [
+        "us-central1-b"
+      ],
+      "management": {
+        "autoRepair": true,
+        "autoUpgrade": true
+      },
+      "maxPodsConstraint": {
+        "maxPodsPerNode": "110"
+      },
+      "name": "workload-pool",
+      "networkConfig": {
+        "enablePrivateNodes": true,
+        "networkTierConfig": {
+          "networkTier": "NETWORK_TIER_DEFAULT"
+        },
+        "podIpv4CidrBlock": "10.20.0.0/20",
+        "podIpv4RangeUtilization": 0.0625,
+        "podRange": "pods",
+        "subnetwork": "projects/k8s-learning-510807/regions/us-central1/subnetworks/aiops-gke-subnet"
+      },
+      "podIpv4CidrSize": 24,
+      "selfLink": "https://container.googleapis.com/v1/projects/k8s-learning-510807/locations/us-central1/clusters/aiops-workload-cluster/nodePools/workload-pool",
+      "status": "RUNNING",
+      "upgradeSettings": {
+        "maxSurge": 1,
+        "strategy": "SURGE"
+      },
+      "version": "1.36.6-gke.1146000"
+    }
+  ],
+  "notificationConfig": {
+    "pubsub": {}
+  },
+  "podAutoscaling": {
+    "hpaProfile": "PERFORMANCE"
+  },
+  "privateClusterConfig": {
+    "enablePrivateNodes": true,
+    "masterIpv4CidrBlock": "172.16.0.0/28",
+    "privateEndpoint": "172.16.0.2",
+    "publicEndpoint": "34.69.154.214"
+  },
+  "rbacBindingConfig": {
+    "enableInsecureBindingSystemAuthenticated": true,
+    "enableInsecureBindingSystemUnauthenticated": true
+  },
+  "releaseChannel": {
+    "channel": "REGULAR"
+  },
+  "resourceLabels": {
+    "goog-terraform-provisioned": "true"
+  },
+  "satisfiesPzi": false,
+  "satisfiesPzs": false,
+  "securityPostureConfig": {
+    "mode": "BASIC",
+    "vulnerabilityMode": "VULNERABILITY_MODE_UNSPECIFIED"
+  },
+  "selfLink": "https://container.googleapis.com/v1/projects/k8s-learning-510807/locations/us-central1/clusters/aiops-workload-cluster",
+  "servicesIpv4Cidr": "10.30.0.0/20",
+  "shieldedNodes": {
+    "enabled": true
+  },
+  "status": "RUNNING",
+  "subnetwork": "aiops-gke-subnet",
+  "userManagedKeysConfig": {},
+  "workloadIdentityConfig": {
+    "workloadPool": "k8s-learning-510807.svc.id.goog"
+  },
+  "zone": "us-central1"
+}

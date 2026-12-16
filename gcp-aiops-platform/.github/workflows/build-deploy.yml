@@ -1,44 +1,64 @@
-name: Build and Deploy AIOps Agents
+
+name: Build and Deploy Log Agent
 
 on:
   push:
     branches: [main]
+    paths:
+      - 'agents/log_agent/**'
+      - 'agents/common/**'
+      - '.github/workflows/**'
 
 env:
   PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
   REGION: us-central1
   REPO: aiops-agents
+  SERVICE: aiops-log-agent
 
 jobs:
   build-and-deploy:
     runs-on: ubuntu-latest
+
     permissions:
       contents: read
       id-token: write
 
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@v4
 
-      - id: auth
+      - name: Authenticate to Google Cloud
         uses: google-github-actions/auth@v2
         with:
           workload_identity_provider: ${{ secrets.WIF_PROVIDER }}
           service_account: ${{ secrets.WIF_SERVICE_ACCOUNT }}
 
+      - name: Set up Google Cloud SDK
+        uses: google-github-actions/setup-gcloud@v2
+
       - name: Configure Docker
         run: gcloud auth configure-docker ${{ env.REGION }}-docker.pkg.dev --quiet
 
-      - name: Build and Push Agents
+      - name: Build and Push Log Agent
         run: |
-          for agent in log-agent monitor-agent orchestrator; do
-            dir_name=${agent//-/_}
-            IMAGE="${{ env.REGION }}-docker.pkg.dev/${{ env.PROJECT_ID }}/${{ env.REPO }}/${agent}:${{ github.sha }}"
-            docker build -f agents/${dir_name}/Dockerfile -t ${IMAGE} agents/
-            docker push ${IMAGE}
-          done
+          IMAGE="${{ env.REGION }}-docker.pkg.dev/${{ env.PROJECT_ID }}/${{ env.REPO }}/log-agent:${{ github.sha }}"
 
-      - name: Deploy to Cloud Run
+          docker build \
+            -f agents/log_agent/Dockerfile \
+            -t "$IMAGE" \
+            agents/
+
+          docker push "$IMAGE"
+
+      - name: Deploy Log Agent to Cloud Run
         run: |
-          gcloud run deploy aiops-log-agent --image ${{ env.REGION }}-docker.pkg.dev/${{ env.PROJECT_ID }}/${{ env.REPO }}/log-agent:${{ github.sha }} --region ${{ env.REGION }}
-          gcloud run deploy aiops-monitor-agent --image ${{ env.REGION }}-docker.pkg.dev/${{ env.PROJECT_ID }}/${{ env.REPO }}/monitor-agent:${{ github.sha }} --region ${{ env.REGION }}
-          gcloud run deploy aiops-orchestrator --image ${{ env.REGION }}-docker.pkg.dev/${{ env.PROJECT_ID }}/${{ env.REPO }}/orchestrator:${{ github.sha }} --region ${{ env.REGION }}
+          IMAGE="${{ env.REGION }}-docker.pkg.dev/${{ env.PROJECT_ID }}/${{ env.REPO }}/log-agent:${{ github.sha }}"
+
+          gcloud run deploy ${{ env.SERVICE }} \
+            --image "$IMAGE" \
+            --region ${{ env.REGION }} \
+            --project ${{ env.PROJECT_ID }} \
+            --platform managed \
+            --port 8080 \
+            --set-env-vars PROJECT_ID=${{ env.PROJECT_ID }},REGION=${{ env.REGION }},DATA_STORE_ID=aiops-runbook-datastore \
+            --quiet

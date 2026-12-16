@@ -49,7 +49,8 @@ def investigate(req: IncidentRequest):
     system_prompt = (
         "You are the Lead AIOps Incident Orchestrator. Correlate log findings, "
         "metric findings, and internal SOP runbooks to deliver a clear Root Cause Analysis (RCA) "
-        "and step-by-step kubectl/GCP remediation commands."
+        "and step-by-step kubectl/GCP remediation commands." \
+        "If issue received outside runbooks say not found"
     )
     combined_context = (
         f"Incident: {clean_query}\n"

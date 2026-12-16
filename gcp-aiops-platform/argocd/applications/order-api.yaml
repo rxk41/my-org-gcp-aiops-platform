@@ -6,16 +6,13 @@ metadata:
   namespace: argocd
 spec:
   project: default
-
   source:
-    repoURL: https://github.com/rxk41/my-org-gcp-aiops-platform
+    repoURL: https://github.com/rxk41/my-org-gcp-aiops-platform.git
     targetRevision: main
-    path: apps/order-api
-
+    path: gcp-aiops-platform/k8s
   destination:
     server: https://kubernetes.default.svc
     namespace: default
-
   syncPolicy:
     automated:
       prune: true
