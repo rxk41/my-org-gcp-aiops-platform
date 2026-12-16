@@ -3,11 +3,14 @@ name: Build and Deploy Log Agent
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
     paths:
       - 'agents/log_agent/**'
       - 'agents/common/**'
       - '.github/workflows/**'
+
+  workflow_dispatch:
 
 env:
   PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
@@ -24,21 +27,27 @@ jobs:
       id-token: write
 
     steps:
+      # 1. Checkout source code
       - name: Checkout
         uses: actions/checkout@v4
 
+      # 2. Authenticate using Workload Identity Federation
       - name: Authenticate to Google Cloud
         uses: google-github-actions/auth@v2
         with:
           workload_identity_provider: ${{ secrets.WIF_PROVIDER }}
           service_account: ${{ secrets.WIF_SERVICE_ACCOUNT }}
 
+      # 3. Configure Google Cloud SDK
       - name: Set up Google Cloud SDK
         uses: google-github-actions/setup-gcloud@v2
 
+      # 4. Configure Docker authentication
       - name: Configure Docker
-        run: gcloud auth configure-docker ${{ env.REGION }}-docker.pkg.dev --quiet
+        run: |
+          gcloud auth configure-docker ${{ env.REGION }}-docker.pkg.dev --quiet
 
+      # 5. Build and push Log Agent image
       - name: Build and Push Log Agent
         run: |
           IMAGE="${{ env.REGION }}-docker.pkg.dev/${{ env.PROJECT_ID }}/${{ env.REPO }}/log-agent:${{ github.sha }}"
@@ -50,7 +59,8 @@ jobs:
 
           docker push "$IMAGE"
 
-      - name: Deploy Log Agent to Cloud Run
+      # 6. Deploy Log Agent to Cloud Run
+      - name: Deploy Log Agent
         run: |
           IMAGE="${{ env.REGION }}-docker.pkg.dev/${{ env.PROJECT_ID }}/${{ env.REPO }}/log-agent:${{ github.sha }}"
 
@@ -60,5 +70,5 @@ jobs:
             --project ${{ env.PROJECT_ID }} \
             --platform managed \
             --port 8080 \
-            --set-env-vars PROJECT_ID=${{ env.PROJECT_ID }},REGION=${{ env.REGION }},DATA_STORE_ID=aiops-runbook-datastore \
+            --set-env-vars "PROJECT_ID=${{ env.PROJECT_ID }},REGION=${{ env.REGION }},DATA_STORE_ID=aiops-runbook-datastore" \
             --quiet
