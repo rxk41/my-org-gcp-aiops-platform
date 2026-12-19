@@ -1,4 +1,4 @@
-```yaml
+
 name: Build and Deploy Log Agent
 
 on:
@@ -86,4 +86,34 @@ jobs:
           echo "Building image: $IMAGE"
 
           docker build \
-            -f gcp-aiops-platform/
+            -f gcp-aiops-platform/agents/log_agent/Dockerfile \
+            -t "$IMAGE" \
+            gcp-aiops-platform/agents/
+
+          docker push "$IMAGE"
+
+          echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
+
+      # 8. Deploy Log Agent to Cloud Run
+      - name: Deploy Log Agent to Cloud Run
+        run: |
+          gcloud run deploy "$SERVICE" \
+            --image "$IMAGE" \
+            --region "$REGION" \
+            --project "$PROJECT_ID" \
+            --platform managed \
+            --port 8080 \
+            --service-account aiops-agent-runtime@k8s-learning-510807.iam.gserviceaccount.com \
+            --ingress internal \
+            --set-env-vars "PROJECT_ID=${PROJECT_ID},REGION=${REGION},DATA_STORE_ID=aiops-runbook-datastore" \
+            --quiet
+
+      # 9. Display deployment URL
+      - name: Show Deployment URL
+        run: |
+          echo "Cloud Run Service Details:"
+
+          gcloud run services describe "$SERVICE" \
+            --region "$REGION" \
+            --project "$PROJECT_ID" \
+            --format="value(status.url)"
