@@ -16,7 +16,7 @@ permissions:
   id-token: write
 
 env:
-  PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+  PROJECT_ID: k8s-learning-510807
   REGION: us-central1
   REPO: aiops-agents
   SERVICE: aiops-log-agent
