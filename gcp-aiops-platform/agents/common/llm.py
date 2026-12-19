@@ -13,7 +13,7 @@ MODEL_ARMOR_TEMPLATE = os.getenv("MODEL_ARMOR_TEMPLATE", "")
 
 # 1. Connect LangChain to Gemini on Vertex AI
 llm = ChatGoogleGenerativeAI(
-    model="gemini-2.5-flash",
+    model="gemini-3.8-flash",
     project=PROJECT_ID,
     location=REGION,
     vertexai=True,
