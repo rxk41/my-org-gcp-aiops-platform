@@ -1,3 +1,4 @@
+```yaml
 name: Build and Deploy Log Agent
 
 on:
@@ -5,8 +6,8 @@ on:
     branches:
       - main
     paths:
-      - 'agents/log_agent/**'
-      - 'agents/common/**'
+      - 'gcp-aiops-platform/agents/log_agent/**'
+      - 'gcp-aiops-platform/agents/common/**'
       - '.github/workflows/build-deploy.yml'
 
   workflow_dispatch:
@@ -31,37 +32,53 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      # 2. Validate configuration
+      # 2. Verify repository structure
+      - name: Verify Repository Structure
+        run: |
+          echo "Repository root:"
+          pwd
+
+          echo "Root directory contents:"
+          ls -la
+
+          echo "Agent directory:"
+          ls -la gcp-aiops-platform/agents/
+
+          echo "Log Agent Dockerfile:"
+          test -f gcp-aiops-platform/agents/log_agent/Dockerfile
+
+      # 3. Validate configuration
       - name: Validate Configuration
         run: |
           if [ -z "$PROJECT_ID" ]; then
-            echo "ERROR: Project ID is missing."
+            echo "ERROR: PROJECT_ID is missing"
             exit 1
           fi
 
           echo "Project: $PROJECT_ID"
           echo "Region: $REGION"
           echo "Artifact Registry: $REPO"
+          echo "Cloud Run Service: $SERVICE"
 
-      # 3. Authenticate using Workload Identity Federation
+      # 4. Authenticate to Google Cloud using WIF
       - name: Authenticate to Google Cloud
         uses: google-github-actions/auth@v2
         with:
           workload_identity_provider: ${{ secrets.WIF_PROVIDER }}
           service_account: ${{ secrets.WIF_SERVICE_ACCOUNT }}
 
-      # 4. Setup Google Cloud SDK
+      # 5. Install Google Cloud SDK
       - name: Setup Google Cloud SDK
         uses: google-github-actions/setup-gcloud@v2
 
-      # 5. Configure Docker authentication
+      # 6. Configure Docker authentication
       - name: Configure Docker
         run: |
           gcloud auth configure-docker \
             ${REGION}-docker.pkg.dev \
             --quiet
 
-      # 6. Build and push Log Agent image
+      # 7. Build and push Log Agent image
       - name: Build and Push Log Agent
         run: |
           IMAGE="${REGION}-docker.pkg.dev/${PROJECT_ID}/${REPO}/log-agent:${GITHUB_SHA}"
@@ -69,32 +86,4 @@ jobs:
           echo "Building image: $IMAGE"
 
           docker build \
-            -f agents/log_agent/Dockerfile \
-            -t "$IMAGE" \
-            agents/
-
-          docker push "$IMAGE"
-
-      # 7. Deploy to Cloud Run
-      - name: Deploy Log Agent to Cloud Run
-        run: |
-          IMAGE="${REGION}-docker.pkg.dev/${PROJECT_ID}/${REPO}/log-agent:${GITHUB_SHA}"
-
-          gcloud run deploy "$SERVICE" \
-            --image "$IMAGE" \
-            --region "$REGION" \
-            --project "$PROJECT_ID" \
-            --platform managed \
-            --port 8080 \
-            --service-account aiops-agent-runtime@k8s-learning-510807.iam.gserviceaccount.com \
-            --ingress internal \
-            --set-env-vars "PROJECT_ID=${PROJECT_ID},REGION=${REGION},DATA_STORE_ID=aiops-runbook-datastore" \
-            --quiet
-
-      # 8. Show deployment URL
-      - name: Show Deployment URL
-        run: |
-          gcloud run services describe "$SERVICE" \
-            --region "$REGION" \
-            --project "$PROJECT_ID" \
-            --format="value(status.url)")
+            -f gcp-aiops-platform/
