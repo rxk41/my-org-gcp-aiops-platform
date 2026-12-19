@@ -5,7 +5,7 @@ httpx==0.28.1
 
 # Google Cloud SDKs
 google-genai==1.65.0
-google-cloud-logging==3.11.4
+google-cloud-logging>=3.11.4
 google-cloud-discoveryengine>=0.20.9,<1.0.0
 google-cloud-modelarmor>=0.2.8,<1.0.0
 google-auth>=2.47.0,<3.0.0
