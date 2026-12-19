@@ -35,7 +35,7 @@ jobs:
       - name: Validate Configuration
         run: |
           if [ -z "$PROJECT_ID" ]; then
-            echo "ERROR: GCP_PROJECT_ID is not configured in GitHub Repository Variables."
+            echo "ERROR: Project ID is missing."
             exit 1
           fi
 
@@ -97,4 +97,4 @@ jobs:
           gcloud run services describe "$SERVICE" \
             --region "$REGION" \
             --project "$PROJECT_ID" \
-            --format="value(status.url)"
+            --format="value(status.url)")
