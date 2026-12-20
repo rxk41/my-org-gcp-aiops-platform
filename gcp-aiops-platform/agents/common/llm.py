@@ -17,26 +17,28 @@ logger = logging.getLogger(__name__)
 
 PROJECT_ID = os.getenv("PROJECT_ID")
 
-# Infrastructure and Model Armor region
 REGION = os.getenv("REGION", "us-central1")
 
-# Gemini model and endpoint are configured independently
 GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
 GEMINI_LOCATION = os.getenv("GEMINI_LOCATION", "global")
 
-# Full Model Armor template resource name
-MODEL_ARMOR_TEMPLATE = os.getenv("MODEL_ARMOR_TEMPLATE", "")
+# This environment variable can contain either:
+#   aiops-security-template
+# OR a complete resource name.
+MODEL_ARMOR_TEMPLATE = os.getenv("MODEL_ARMOR_TEMPLATE", "").strip()
 
+# Model Armor template location
+MODEL_ARMOR_LOCATION = os.getenv("MODEL_ARMOR_LOCATION", REGION)
 
 if not PROJECT_ID:
     raise RuntimeError("PROJECT_ID environment variable is required")
-
 
 logger.info("Initializing AIOps LLM")
 logger.info("Project: %s", PROJECT_ID)
 logger.info("Gemini model: %s", GEMINI_MODEL)
 logger.info("Gemini location: %s", GEMINI_LOCATION)
 logger.info("Infrastructure region: %s", REGION)
+logger.info("Model Armor location: %s", MODEL_ARMOR_LOCATION)
 
 
 # ============================================================
@@ -57,22 +59,54 @@ logger.info("Gemini client initialized")
 
 
 # ============================================================
-# 3. INITIALIZE MODEL ARMOR
+# 3. BUILD MODEL ARMOR RESOURCE NAME
 # ============================================================
 
 armor_client = None
+MODEL_ARMOR_TEMPLATE_NAME = ""
 
 if MODEL_ARMOR_TEMPLATE:
+
+    if MODEL_ARMOR_TEMPLATE.startswith("projects/"):
+        # Accept a complete resource name if supplied.
+        MODEL_ARMOR_TEMPLATE_NAME = MODEL_ARMOR_TEMPLATE
+    else:
+        # Convert the template ID into its full resource name.
+        MODEL_ARMOR_TEMPLATE_NAME = (
+            f"projects/{PROJECT_ID}/"
+            f"locations/{MODEL_ARMOR_LOCATION}/"
+            f"templates/{MODEL_ARMOR_TEMPLATE}"
+        )
+
+    expected_prefix = (
+        f"projects/{PROJECT_ID}/"
+        f"locations/{MODEL_ARMOR_LOCATION}/templates/"
+    )
+
+    if not MODEL_ARMOR_TEMPLATE_NAME.startswith(expected_prefix):
+        raise RuntimeError(
+            "MODEL_ARMOR_TEMPLATE resource name does not match "
+            "the configured project and location."
+        )
+
     armor_client = modelarmor_v1.ModelArmorClient(
         client_options={
-            "api_endpoint": f"modelarmor.{REGION}.rep.googleapis.com"
+            "api_endpoint": (
+                f"modelarmor.{MODEL_ARMOR_LOCATION}.rep.googleapis.com"
+            )
         }
     )
+
     logger.info("Model Armor enabled")
+    logger.info(
+        "Model Armor template resource: %s",
+        MODEL_ARMOR_TEMPLATE_NAME
+    )
+
 else:
     logger.warning(
         "MODEL_ARMOR_TEMPLATE is not configured. "
-        "Prompt sanitization is currently bypassed."
+        "Prompt sanitization is disabled."
     )
 
 
@@ -82,12 +116,15 @@ else:
 
 def sanitize_prompt(prompt: str) -> Tuple[bool, str]:
 
-    if not armor_client or not MODEL_ARMOR_TEMPLATE:
+    if not armor_client or not MODEL_ARMOR_TEMPLATE_NAME:
         return True, prompt
+
+    if not prompt or not prompt.strip():
+        return False, "Empty prompts are not allowed."
 
     try:
         request = modelarmor_v1.SanitizeUserPromptRequest(
-            name=MODEL_ARMOR_TEMPLATE,
+            name=MODEL_ARMOR_TEMPLATE_NAME,
             user_prompt_data=modelarmor_v1.DataItem(
                 text=prompt
             ),
@@ -105,12 +142,14 @@ def sanitize_prompt(prompt: str) -> Tuple[bool, str]:
             logger.warning("Prompt blocked by Model Armor")
             return False, "Blocked by Model Armor security policy."
 
+        logger.info("Model Armor prompt inspection completed")
+
         return True, prompt
 
     except Exception:
         logger.exception("Model Armor sanitization failed")
 
-        # Fail closed: do not send an uninspected prompt to Gemini.
+        # Fail closed: never send an uninspected prompt to Gemini.
         raise
 
 
@@ -119,14 +158,8 @@ def sanitize_prompt(prompt: str) -> Tuple[bool, str]:
 # ============================================================
 
 prompt_template = ChatPromptTemplate.from_messages([
-    (
-        "system",
-        "{system_instruction}"
-    ),
-    (
-        "human",
-        "{user_content}"
-    )
+    ("system", "{system_instruction}"),
+    ("human", "{user_content}")
 ])
 
 
@@ -148,7 +181,7 @@ def generate_reasoning(
 
     logger.info("Starting AI reasoning")
 
-    # Sanitize user-provided content before sending to Gemini
+    # Sanitize untrusted user and agent content before Gemini.
     allowed, safe_content = sanitize_prompt(user_content)
 
     if not allowed:
