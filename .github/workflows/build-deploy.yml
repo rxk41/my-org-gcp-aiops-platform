@@ -37,14 +37,59 @@ jobs:
 
       # 2. Verify repository structure
       - name: Verify Repository Structure
+        shell: bash
         run: |
           set -e
 
-          test -f agents/log_agent/Dockerfile
-          test -f agents/monitor_agent/Dockerfile
-          test -f agents/orchestrator/Dockerfile
+          echo "======================================"
+          echo "REPOSITORY VERIFICATION"
+          echo "======================================"
 
-          echo "All agent Dockerfiles found."
+          echo ""
+          echo "Current directory:"
+          pwd
+
+          echo ""
+          echo "Repository root:"
+          git rev-parse --show-toplevel
+
+          echo ""
+          echo "Latest commit:"
+          git log -1 --oneline
+
+          echo ""
+          echo "GitHub repository:"
+          git remote get-url origin
+
+          echo ""
+          echo "Repository files:"
+          find . -maxdepth 5 -name Dockerfile -print
+
+          echo ""
+          echo "Checking required files..."
+
+          test -f agents/log_agent/Dockerfile || {
+            echo "ERROR: Log Agent Dockerfile not found"
+            exit 1
+          }
+
+          test -f agents/monitor_agent/Dockerfile || {
+            echo "ERROR: Monitor Agent Dockerfile not found"
+            exit 1
+          }
+
+          test -f agents/orchestrator/Dockerfile || {
+            echo "ERROR: Orchestrator Dockerfile not found"
+            exit 1
+          }
+
+          test -f agents/common/requirements.txt || {
+            echo "ERROR: Common requirements.txt not found"
+            exit 1
+          }
+
+          echo ""
+          echo "SUCCESS: All required files found."
 
       # 3. Authenticate using Workload Identity Federation
       - name: Authenticate to Google Cloud
@@ -133,6 +178,8 @@ jobs:
       # 9. Grant Orchestrator permission to invoke internal agents
       - name: Configure Internal Agent Permissions
         run: |
+          set -e
+
           gcloud run services add-iam-policy-binding aiops-log-agent \
             --region "$REGION" \
             --project "$PROJECT_ID" \
@@ -158,48 +205,4 @@ jobs:
             --format="value(status.url)")
 
           MONITOR_URL=$(gcloud run services describe aiops-monitor-agent \
-            --region "$REGION" \
-            --project "$PROJECT_ID" \
-            --format="value(status.url)")
-
-          echo "LOG_AGENT_URL=${LOG_URL}" >> "$GITHUB_ENV"
-          echo "MONITOR_AGENT_URL=${MONITOR_URL}" >> "$GITHUB_ENV"
-
-          echo "Log Agent URL: ${LOG_URL}"
-          echo "Monitor Agent URL: ${MONITOR_URL}"
-
-      # 11. Deploy Orchestrator Agent
-      - name: Deploy Orchestrator Agent
-        run: |
-          gcloud run deploy aiops-orchestrator-agent \
-            --image "$ORCHESTRATOR_IMAGE" \
-            --region "$REGION" \
-            --project "$PROJECT_ID" \
-            --platform managed \
-            --port 8080 \
-            --service-account "$RUNTIME_SA" \
-            --ingress internal \
-            --no-allow-unauthenticated \
-            --set-env-vars "PROJECT_ID=${PROJECT_ID},REGION=${REGION},DATA_STORE_ID=${DATA_STORE_ID},LOG_AGENT_URL=${LOG_AGENT_URL},MONITOR_AGENT_URL=${MONITOR_AGENT_URL},MODEL_ARMOR_TEMPLATE=aiops-security-template" \
-            --quiet
-
-      # 12. Verify all Cloud Run deployments
-      - name: Verify Cloud Run Deployments
-        run: |
-          set -e
-
-          for SERVICE in \
-            aiops-log-agent \
-            aiops-monitor-agent \
-            aiops-orchestrator-agent
-          do
-            echo "=================================="
-            echo "Verifying ${SERVICE}"
-
-            gcloud run services describe "$SERVICE" \
-              --region "$REGION" \
-              --project "$PROJECT_ID" \
-              --format="table(metadata.name,status.url,status.conditions[0].status)"
-          done
-
-          echo "All AIOps agent deployments completed."
+            --region "$REG
