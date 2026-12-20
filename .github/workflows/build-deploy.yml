@@ -209,7 +209,7 @@ jobs:
             --no-allow-unauthenticated \
             --network aiops-vpc \
             --subnet aiops-run-subnet \
-            --vpc-egress private-ranges-only \
+            --vpc-egress all-traffic \
             --set-env-vars "PROJECT_ID=${PROJECT_ID},REGION=${REGION},DATA_STORE_ID=${DATA_STORE_ID},LOG_AGENT_URL=${LOG_AGENT_URL},MONITOR_AGENT_URL=${MONITOR_AGENT_URL},MODEL_ARMOR_TEMPLATE=aiops-security-template" \
             --quiet
 
