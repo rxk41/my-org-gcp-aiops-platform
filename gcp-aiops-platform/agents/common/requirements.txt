@@ -5,8 +5,10 @@ pydantic==2.10.4
 httpx==0.28.1
 
 # Google Cloud SDKs
+# Google Cloud SDKs
 google-genai==1.65.0
 google-cloud-logging>=3.11.4
+google-cloud-monitoring>=2.24.0
 google-cloud-discoveryengine>=0.20.9,<1.0.0
 google-cloud-modelarmor>=0.2.8,<1.0.0
 google-cloud-storage>=2.18.0
