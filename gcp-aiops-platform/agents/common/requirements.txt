@@ -1,3 +1,4 @@
+
 fastapi==0.115.6
 uvicorn==0.34.0
 pydantic==2.10.4
@@ -8,9 +9,9 @@ google-genai==1.65.0
 google-cloud-logging>=3.11.4
 google-cloud-discoveryengine>=0.20.9,<1.0.0
 google-cloud-modelarmor>=0.2.8,<1.0.0
+google-cloud-storage>=2.18.0
 google-auth>=2.47.0,<3.0.0
 
 # LangChain
 langchain-core>=1.6.1,<2.0.0
 langchain-google-genai==4.3.7
-langchain-google-community[vertexaisearch]
