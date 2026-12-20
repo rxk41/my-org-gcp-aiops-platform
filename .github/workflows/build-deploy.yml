@@ -6,10 +6,10 @@ on:
     branches:
       - main
     paths:
-      - 'agents/log_agent/**'
-      - 'agents/monitor_agent/**'
-      - 'agents/orchestrator/**'
-      - 'agents/common/**'
+      - 'gcp-aiops-platform/agents/log_agent/**'
+      - 'gcp-aiops-platform/agents/monitor_agent/**'
+      - 'gcp-aiops-platform/agents/orchestrator/**'
+      - 'gcp-aiops-platform/agents/common/**'
       - '.github/workflows/**'
 
   workflow_dispatch:
@@ -45,50 +45,40 @@ jobs:
           echo "REPOSITORY VERIFICATION"
           echo "======================================"
 
-          echo ""
           echo "Current directory:"
           pwd
 
-          echo ""
           echo "Repository root:"
           git rev-parse --show-toplevel
 
-          echo ""
           echo "Latest commit:"
           git log -1 --oneline
 
-          echo ""
-          echo "GitHub repository:"
-          git remote get-url origin
-
-          echo ""
           echo "Repository files:"
           find . -maxdepth 5 -name Dockerfile -print
 
-          echo ""
           echo "Checking required files..."
 
-          test -f agents/log_agent/Dockerfile || {
+          test -f gcp-aiops-platform/agents/log_agent/Dockerfile || {
             echo "ERROR: Log Agent Dockerfile not found"
             exit 1
           }
 
-          test -f agents/monitor_agent/Dockerfile || {
+          test -f gcp-aiops-platform/agents/monitor_agent/Dockerfile || {
             echo "ERROR: Monitor Agent Dockerfile not found"
             exit 1
           }
 
-          test -f agents/orchestrator/Dockerfile || {
+          test -f gcp-aiops-platform/agents/orchestrator/Dockerfile || {
             echo "ERROR: Orchestrator Dockerfile not found"
             exit 1
           }
 
-          test -f agents/common/requirements.txt || {
+          test -f gcp-aiops-platform/agents/common/requirements.txt || {
             echo "ERROR: Common requirements.txt not found"
             exit 1
           }
 
-          echo ""
           echo "SUCCESS: All required files found."
 
       # 3. Authenticate using Workload Identity Federation
@@ -104,15 +94,21 @@ jobs:
 
       # 5. Configure Docker authentication
       - name: Configure Docker
+        shell: bash
         run: |
           gcloud auth configure-docker \
             ${REGION}-docker.pkg.dev \
             --quiet
 
-      # 6. Build and push all agent images
+      # 6. Build and Push All AIOps Agent Images
       - name: Build and Push Agent Images
+        shell: bash
         run: |
           set -e
+
+          echo "======================================"
+          echo "BUILDING ALL AIOPS AGENT IMAGES"
+          echo "======================================"
 
           for AGENT in log_agent monitor_agent orchestrator
           do
@@ -133,20 +129,29 @@ jobs:
 
             IMAGE="${REGION}-docker.pkg.dev/${PROJECT_ID}/${REPO}/${IMAGE_NAME}:${GITHUB_SHA}"
 
+            echo ""
             echo "Building ${IMAGE_NAME}: ${IMAGE}"
 
             docker build \
-              -f "agents/${AGENT}/Dockerfile" \
+              --pull \
+              -f "gcp-aiops-platform/agents/${AGENT}/Dockerfile" \
               -t "$IMAGE" \
-              agents/
+              "gcp-aiops-platform/agents/"
+
+            echo "Pushing ${IMAGE_NAME}..."
 
             docker push "$IMAGE"
 
             echo "${IMAGE_VAR}=${IMAGE}" >> "$GITHUB_ENV"
+
+            echo "SUCCESS: ${IMAGE_NAME} built and pushed."
           done
+
+          echo "ALL THREE AGENT IMAGES BUILT AND PUSHED."
 
       # 7. Deploy Log Agent
       - name: Deploy Log Agent
+        shell: bash
         run: |
           gcloud run deploy aiops-log-agent \
             --image "$LOG_AGENT_IMAGE" \
@@ -162,6 +167,7 @@ jobs:
 
       # 8. Deploy Monitoring Agent
       - name: Deploy Monitoring Agent
+        shell: bash
         run: |
           gcloud run deploy aiops-monitor-agent \
             --image "$MONITOR_AGENT_IMAGE" \
@@ -177,6 +183,7 @@ jobs:
 
       # 9. Grant Orchestrator permission to invoke internal agents
       - name: Configure Internal Agent Permissions
+        shell: bash
         run: |
           set -e
 
@@ -196,6 +203,7 @@ jobs:
 
       # 10. Retrieve actual Cloud Run service URLs
       - name: Get Agent URLs
+        shell: bash
         run: |
           set -e
 
@@ -205,4 +213,56 @@ jobs:
             --format="value(status.url)")
 
           MONITOR_URL=$(gcloud run services describe aiops-monitor-agent \
-            --region "$REG
+            --region "$REGION" \
+            --project "$PROJECT_ID" \
+            --format="value(status.url)")
+
+          if [ -z "$LOG_URL" ] || [ -z "$MONITOR_URL" ]; then
+            echo "ERROR: Could not retrieve agent URLs"
+            exit 1
+          fi
+
+          echo "LOG_AGENT_URL=${LOG_URL}" >> "$GITHUB_ENV"
+          echo "MONITOR_AGENT_URL=${MONITOR_URL}" >> "$GITHUB_ENV"
+
+          echo "Log Agent URL: ${LOG_URL}"
+          echo "Monitor Agent URL: ${MONITOR_URL}"
+
+      # 11. Deploy Orchestrator Agent
+      - name: Deploy Orchestrator Agent
+        shell: bash
+        run: |
+          gcloud run deploy aiops-orchestrator-agent \
+            --image "$ORCHESTRATOR_IMAGE" \
+            --region "$REGION" \
+            --project "$PROJECT_ID" \
+            --platform managed \
+            --port 8080 \
+            --service-account "$RUNTIME_SA" \
+            --ingress internal \
+            --no-allow-unauthenticated \
+            --set-env-vars "PROJECT_ID=${PROJECT_ID},REGION=${REGION},DATA_STORE_ID=${DATA_STORE_ID},LOG_AGENT_URL=${LOG_AGENT_URL},MONITOR_AGENT_URL=${MONITOR_AGENT_URL},MODEL_ARMOR_TEMPLATE=aiops-security-template" \
+            --quiet
+
+      # 12. Verify all Cloud Run deployments
+      - name: Verify Cloud Run Deployments
+        shell: bash
+        run: |
+          set -e
+
+          for SERVICE in \
+            aiops-log-agent \
+            aiops-monitor-agent \
+            aiops-orchestrator-agent
+          do
+            echo "======================================"
+            echo "Verifying ${SERVICE}"
+
+            gcloud run services describe "$SERVICE" \
+              --region "$REGION" \
+              --project "$PROJECT_ID" \
+              --format="table(metadata.name,status.url,status.conditions[0].status)"
+          done
+
+          echo "======================================"
+          echo "ALL AIOPS AGENT DEPLOYMENTS COMPLETED"
