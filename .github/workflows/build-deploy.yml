@@ -1,13 +1,15 @@
 
-name: Build and Deploy Log Agent
+name: Build and Deploy AIOps Agents
 
 on:
   push:
     branches:
       - main
     paths:
-      - 'gcp-aiops-platform/agents/log_agent/**'
-      - 'gcp-aiops-platform/agents/common/**'
+      - 'agents/log_agent/**'
+      - 'agents/monitor_agent/**'
+      - 'agents/orchestrator/**'
+      - 'agents/common/**'
       - '.github/workflows/**'
 
   workflow_dispatch:
@@ -20,94 +22,184 @@ env:
   PROJECT_ID: k8s-learning-510807
   REGION: us-central1
   REPO: aiops-agents
-  SERVICE: aiops-log-agent
+  RUNTIME_SA: aiops-agent-runtime@k8s-learning-510807.iam.gserviceaccount.com
+  DATA_STORE_ID: aiops-runbook-datastore
 
 jobs:
   build-and-deploy:
-    name: Build and Deploy Log Agent
+    name: Build and Deploy AIOps Platform
     runs-on: ubuntu-latest
 
     steps:
-      # 1. Checkout source code
+      # 1. Checkout repository
       - name: Checkout Repository
         uses: actions/checkout@v4
 
       # 2. Verify repository structure
       - name: Verify Repository Structure
         run: |
-          echo "Repository root:"
-          pwd
+          set -e
 
-          echo "Checking Log Agent Dockerfile..."
+          test -f agents/log_agent/Dockerfile
+          test -f agents/monitor_agent/Dockerfile
+          test -f agents/orchestrator/Dockerfile
 
-          test -f gcp-aiops-platform/agents/log_agent/Dockerfile
+          echo "All agent Dockerfiles found."
 
-          echo "Dockerfile found successfully."
-
-      # 3. Validate configuration
-      - name: Validate Configuration
-        run: |
-          if [ -z "$PROJECT_ID" ]; then
-            echo "ERROR: PROJECT_ID is missing"
-            exit 1
-          fi
-
-          echo "Project: $PROJECT_ID"
-          echo "Region: $REGION"
-          echo "Artifact Registry: $REPO"
-
-      # 4. Authenticate using Workload Identity Federation
+      # 3. Authenticate using Workload Identity Federation
       - name: Authenticate to Google Cloud
         uses: google-github-actions/auth@v2
         with:
           workload_identity_provider: ${{ secrets.WIF_PROVIDER }}
           service_account: ${{ secrets.WIF_SERVICE_ACCOUNT }}
 
-      # 5. Configure Google Cloud SDK
+      # 4. Setup Google Cloud SDK
       - name: Set up Google Cloud SDK
         uses: google-github-actions/setup-gcloud@v2
 
-      # 6. Configure Docker authentication
+      # 5. Configure Docker authentication
       - name: Configure Docker
         run: |
           gcloud auth configure-docker \
             ${REGION}-docker.pkg.dev \
             --quiet
 
-      # 7. Build and push Log Agent image
-      - name: Build and Push Log Agent
+      # 6. Build and push all agent images
+      - name: Build and Push Agent Images
         run: |
-          IMAGE="${REGION}-docker.pkg.dev/${PROJECT_ID}/${REPO}/log-agent:${GITHUB_SHA}"
+          set -e
 
-          echo "Building image: $IMAGE"
+          for AGENT in log_agent monitor_agent orchestrator
+          do
+            case "$AGENT" in
+              log_agent)
+                IMAGE_NAME="log-agent"
+                IMAGE_VAR="LOG_AGENT_IMAGE"
+                ;;
+              monitor_agent)
+                IMAGE_NAME="monitor-agent"
+                IMAGE_VAR="MONITOR_AGENT_IMAGE"
+                ;;
+              orchestrator)
+                IMAGE_NAME="orchestrator"
+                IMAGE_VAR="ORCHESTRATOR_IMAGE"
+                ;;
+            esac
 
-          docker build \
-            -f gcp-aiops-platform/agents/log_agent/Dockerfile \
-            -t "$IMAGE" \
-            gcp-aiops-platform/agents/
+            IMAGE="${REGION}-docker.pkg.dev/${PROJECT_ID}/${REPO}/${IMAGE_NAME}:${GITHUB_SHA}"
 
-          docker push "$IMAGE"
+            echo "Building ${IMAGE_NAME}: ${IMAGE}"
 
-          echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
+            docker build \
+              -f "agents/${AGENT}/Dockerfile" \
+              -t "$IMAGE" \
+              agents/
 
-      # 8. Deploy Log Agent to Cloud Run
-      - name: Deploy Log Agent to Cloud Run
+            docker push "$IMAGE"
+
+            echo "${IMAGE_VAR}=${IMAGE}" >> "$GITHUB_ENV"
+          done
+
+      # 7. Deploy Log Agent
+      - name: Deploy Log Agent
         run: |
-          gcloud run deploy "$SERVICE" \
-            --image "$IMAGE" \
+          gcloud run deploy aiops-log-agent \
+            --image "$LOG_AGENT_IMAGE" \
             --region "$REGION" \
             --project "$PROJECT_ID" \
             --platform managed \
             --port 8080 \
-            --service-account aiops-agent-runtime@k8s-learning-510807.iam.gserviceaccount.com \
+            --service-account "$RUNTIME_SA" \
             --ingress internal \
-            --set-env-vars "PROJECT_ID=${PROJECT_ID},REGION=${REGION},DATA_STORE_ID=aiops-runbook-datastore" \
+            --no-allow-unauthenticated \
+            --set-env-vars "PROJECT_ID=${PROJECT_ID},REGION=${REGION},DATA_STORE_ID=${DATA_STORE_ID}" \
             --quiet
 
-      # 9. Verify Cloud Run deployment
-      - name: Verify Deployment
+      # 8. Deploy Monitoring Agent
+      - name: Deploy Monitoring Agent
         run: |
-          gcloud run services describe "$SERVICE" \
+          gcloud run deploy aiops-monitor-agent \
+            --image "$MONITOR_AGENT_IMAGE" \
             --region "$REGION" \
             --project "$PROJECT_ID" \
-            --format="value(status.url)"
+            --platform managed \
+            --port 8080 \
+            --service-account "$RUNTIME_SA" \
+            --ingress internal \
+            --no-allow-unauthenticated \
+            --set-env-vars "PROJECT_ID=${PROJECT_ID},REGION=${REGION},DATA_STORE_ID=${DATA_STORE_ID}" \
+            --quiet
+
+      # 9. Grant Orchestrator permission to invoke internal agents
+      - name: Configure Internal Agent Permissions
+        run: |
+          gcloud run services add-iam-policy-binding aiops-log-agent \
+            --region "$REGION" \
+            --project "$PROJECT_ID" \
+            --member "serviceAccount:${RUNTIME_SA}" \
+            --role "roles/run.invoker" \
+            --quiet
+
+          gcloud run services add-iam-policy-binding aiops-monitor-agent \
+            --region "$REGION" \
+            --project "$PROJECT_ID" \
+            --member "serviceAccount:${RUNTIME_SA}" \
+            --role "roles/run.invoker" \
+            --quiet
+
+      # 10. Retrieve actual Cloud Run service URLs
+      - name: Get Agent URLs
+        run: |
+          set -e
+
+          LOG_URL=$(gcloud run services describe aiops-log-agent \
+            --region "$REGION" \
+            --project "$PROJECT_ID" \
+            --format="value(status.url)")
+
+          MONITOR_URL=$(gcloud run services describe aiops-monitor-agent \
+            --region "$REGION" \
+            --project "$PROJECT_ID" \
+            --format="value(status.url)")
+
+          echo "LOG_AGENT_URL=${LOG_URL}" >> "$GITHUB_ENV"
+          echo "MONITOR_AGENT_URL=${MONITOR_URL}" >> "$GITHUB_ENV"
+
+          echo "Log Agent URL: ${LOG_URL}"
+          echo "Monitor Agent URL: ${MONITOR_URL}"
+
+      # 11. Deploy Orchestrator Agent
+      - name: Deploy Orchestrator Agent
+        run: |
+          gcloud run deploy aiops-orchestrator-agent \
+            --image "$ORCHESTRATOR_IMAGE" \
+            --region "$REGION" \
+            --project "$PROJECT_ID" \
+            --platform managed \
+            --port 8080 \
+            --service-account "$RUNTIME_SA" \
+            --ingress internal \
+            --no-allow-unauthenticated \
+            --set-env-vars "PROJECT_ID=${PROJECT_ID},REGION=${REGION},DATA_STORE_ID=${DATA_STORE_ID},LOG_AGENT_URL=${LOG_AGENT_URL},MONITOR_AGENT_URL=${MONITOR_AGENT_URL},MODEL_ARMOR_TEMPLATE=aiops-security-template" \
+            --quiet
+
+      # 12. Verify all Cloud Run deployments
+      - name: Verify Cloud Run Deployments
+        run: |
+          set -e
+
+          for SERVICE in \
+            aiops-log-agent \
+            aiops-monitor-agent \
+            aiops-orchestrator-agent
+          do
+            echo "=================================="
+            echo "Verifying ${SERVICE}"
+
+            gcloud run services describe "$SERVICE" \
+              --region "$REGION" \
+              --project "$PROJECT_ID" \
+              --format="table(metadata.name,status.url,status.conditions[0].status)"
+          done
+
+          echo "All AIOps agent deployments completed."

@@ -1,0 +1,5 @@
+{
+  "namespace": "default",
+  "lookback_minutes": 30,
+  "query_hint": "Analyze database connection timeout errors and recommend a runbook"
+}
